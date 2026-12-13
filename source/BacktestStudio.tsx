@@ -27,7 +27,7 @@ export function BacktestStudio({api}:{api:string}){
   loadGeneration.current++;setSymbols([]);setLoadedStocks([]);setData(null);setResult(null);setBatchResults([]);setPlaying(false);setProgress(0);setChartEnd(null);setStartDate('');setEndDate('');setError('');setLoading(false);
   const tokens=[...new Set(input.trim().split(/[\s,，、]+/).filter(Boolean))];
   if(!tokens.length){setError('請輸入股票代號或中文名稱');return}
-  if(tokens.length>10){setError(`輸入了 ${tokens.length} 檔；一次最多載入 10 檔，請減少後重新載入。`);return}
+  if(tokens.length>10){const message=`輸入了 ${tokens.length} 個項目；一次最多載入 10 檔，請減少後重新載入。`;setError(message);window.alert(message);return}
   setSearching(true);setError('');
   try{
    const resolved=await Promise.all(tokens.map(async token=>{
