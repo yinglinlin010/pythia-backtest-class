@@ -1,6 +1,7 @@
 (() => {
  const originalFetch = window.fetch.bind(window);
  const cache = new Map();
+ let loadQueue = Promise.resolve();
  function loadScript(path) { return new Promise((resolve,reject) => { const script=document.createElement('script'); script.src=path; script.onload=()=>{script.remove();resolve()}; script.onerror=()=>{script.remove();reject(new Error('找不到本機股票資料'))}; document.head.appendChild(script); }); }
  window.fetch=async (input, options) => {
   const url=new URL(typeof input==='string'?input:input.url,location.href);
@@ -12,7 +13,7 @@
     return new Response(JSON.stringify({query:q,matches}),{headers:{'Content-Type':'application/json'}});
    }
    const match=url.pathname.match(/^\/api\/risk-replay\/(\d{4})(?:\.(?:TW|TWO))?$/i);
-   if(match){const id=match[1]; if(!cache.has(id)){await loadScript('data/'+id+'.js'); cache.set(id,window.__PYTHIA_DATA); delete window.__PYTHIA_DATA;}return new Response(JSON.stringify(cache.get(id)),{headers:{'Content-Type':'application/json'}});}
+   if(match){const id=match[1]; if(!cache.has(id)){const task=loadQueue.then(async()=>{if(cache.has(id))return; await loadScript('data/'+id+'.js'); const data=window.__PYTHIA_DATA; let variance=null; data.candles=data.candles.map((c,i,all)=>{if(i>0){const r=Math.log(c.close/all[i-1].close);variance=variance===null?r*r:.94*variance+.06*r*r;}return {...c,ewma_forecast_pct:i>=20&&variance!==null?Math.sqrt(variance*252)*100:null};}); cache.set(id,data); delete window.__PYTHIA_DATA;}); loadQueue=task.catch(()=>{}); await task;}return new Response(JSON.stringify(cache.get(id)),{headers:{'Content-Type':'application/json'}});}
    return new Response(JSON.stringify({detail:'課堂版未提供此功能'}),{status:404,headers:{'Content-Type':'application/json'}});
   } catch(error){return new Response(JSON.stringify({detail:String(error)}),{status:404,headers:{'Content-Type':'application/json'}})}
  };
